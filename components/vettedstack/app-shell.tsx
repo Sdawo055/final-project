@@ -27,7 +27,15 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
             <Link href="/onboarding" className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300 transition hover:border-indigo-400/40 sm:flex">
               <Target size={14} className="text-indigo-300" /> Profile 82% <ArrowUpRight size={13} className="text-zinc-500" />
             </Link>
-            <button className="icon-button" aria-label="Notifications"><Bell size={17} /></button>
+            <details className="group relative">
+              <summary className="icon-button cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Notifications">
+                <Bell size={17} />
+              </summary>
+              <div role="status" className="absolute right-0 top-[calc(100%+0.75rem)] z-30 w-64 rounded-xl border border-white/10 bg-[#121216] p-4 shadow-2xl">
+                <p className="text-sm font-medium text-zinc-100">You&apos;re all caught up</p>
+                <p className="mt-1 text-xs leading-5 text-zinc-400">New job matches and profile updates will appear here.</p>
+              </div>
+            </details>
             <div className="avatar-chip" aria-label="Profile for Alex Morgan">AM</div>
           </div>
         </div>

@@ -18,8 +18,17 @@ function MatchRing({ value, label, tone }: { value: number; label: string; tone:
 export function JobsView() {
   const [search, setSearch] = useState('')
   const [saved, setSaved] = useState<string[]>([])
-  const [sort, setSort] = useState('Best match')
+  const [sort, setSort] = useState<'Best match' | 'Most recent'>('Best match')
   const visibleJobs = useMemo(() => jobs.filter((job) => `${job.company} ${job.role} ${job.location} ${job.matched.join(' ')}`.toLowerCase().includes(search.toLowerCase())), [search])
+  const displayedJobs = useMemo(() => [...visibleJobs].sort((a, b) => {
+    if (sort === 'Best match') return b.qualification - a.qualification
+    const ageInHours = (posted: string) => {
+      const [amount, unit] = posted.split(' ')
+      const value = Number(amount)
+      return unit.startsWith('d') ? value * 24 : unit.startsWith('m') ? value / 60 : value
+    }
+    return ageInHours(a.posted) - ageInHours(b.posted)
+  }), [sort, visibleJobs])
 
   return (
     <div className="flex flex-col gap-8">
@@ -54,7 +63,7 @@ export function JobsView() {
           </div>
         </div>
         <div className="flex flex-col gap-3">
-          {visibleJobs.map((job) => {
+          {displayedJobs.map((job) => {
             const isSaved = saved.includes(job.id)
             return <article key={job.id} className="job-card">
               <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
@@ -76,7 +85,7 @@ export function JobsView() {
           })}
           {visibleJobs.length === 0 && <div className="empty-state"><Search size={18} /><p>No roles match “{search}”. Try a different search.</p></div>}
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-xs text-zinc-500"><span><span className="font-medium text-zinc-300">3 of 24</span> personalized matches shown</span><button className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white">View all matches <ArrowRight size={13} /></button></div>
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-xs text-zinc-500"><span><span className="font-medium text-zinc-300">{visibleJobs.length} of {jobs.length}</span> sample matches shown</span>{search && <button type="button" onClick={() => setSearch('')} className="inline-flex items-center gap-1.5 text-zinc-300 transition hover:text-white">Clear search <ArrowRight size={13} /></button>}</div>
       </section>
       <p className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-600"><CircleHelp size={12} /> Match scores are estimates based on the sample profile and role requirements.</p>
     </div>
