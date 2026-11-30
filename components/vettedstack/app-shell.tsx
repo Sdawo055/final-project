@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowUpRight, BadgeCheck, Bell, BriefcaseBusiness, CircleHelp, FileCheck2, Code2, Layers3, Sparkles, Target } from 'lucide-react'
 
 const links = [
-  { href: '/jobs', label: 'Job matches', icon: BriefcaseBusiness },
+  { href: '/', label: 'Job matches', icon: BriefcaseBusiness },
   { href: '/sprint', label: 'Proof-of-work sprint', icon: Code2 },
   { href: '/apply', label: 'Application studio', icon: FileCheck2 },
 ]
@@ -12,7 +12,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
     <div className="min-h-screen bg-[#09090b] text-zinc-100">
       <header className="sticky top-0 z-20 border-b border-white/[0.07] bg-[#09090b]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-5 sm:px-8">
-          <Link href="/jobs" className="flex items-center gap-3" aria-label="VettedStack home">
+          <Link href="/" className="flex items-center gap-3" aria-label="VettedStack home">
             <span className="brand-mark"><Layers3 size={19} strokeWidth={2.2} /></span>
             <span className="text-[17px] font-semibold tracking-[-0.04em]">vetted<span className="text-indigo-400">stack</span></span>
           </Link>

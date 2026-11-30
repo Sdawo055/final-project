@@ -56,7 +56,7 @@ export function SprintView() {
   }
 
   return <div className="flex flex-col gap-7">
-    <div className="flex items-center justify-between"><Link href="/jobs" className="inline-flex items-center gap-2 text-xs text-zinc-400 transition hover:text-white"><ArrowLeft size={14} /> Back to matches</Link><span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/15 bg-amber-300/[0.05] px-3 py-1.5 text-[11px] text-amber-200"><Clock3 size={12} /> 48-HOUR SPRINT</span></div>
+    <div className="flex items-center justify-between"><Link href="/" className="inline-flex items-center gap-2 text-xs text-zinc-400 transition hover:text-white"><ArrowLeft size={14} /> Back to matches</Link><span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/15 bg-amber-300/[0.05] px-3 py-1.5 text-[11px] text-amber-200"><Clock3 size={12} /> 48-HOUR SPRINT</span></div>
     <section className="grid gap-7 lg:grid-cols-[0.95fr_1.05fr]">
       <article className="sprint-brief">
         <div className="flex items-start justify-between gap-4"><div><div className="eyebrow"><Sparkles size={12} /> PROOF-OF-WORK SPRINT</div><h1 className="mt-3 text-2xl font-semibold tracking-[-0.05em] text-white">Close the gap.<br />Show what you can do.</h1></div><div className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-300/15 bg-amber-300/[0.07] text-amber-200"><Code2 size={20} /></div></div>
@@ -78,6 +78,6 @@ export function SprintView() {
         <Link href="/apply" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white">Continue to application studio <ArrowRight size={14} /></Link>
       </article>
     </section>
-    <div className="flex items-center justify-between border-t border-white/[0.06] pt-5 text-[11px] text-zinc-600"><span className="inline-flex items-center gap-1.5"><BookOpen size={13} /> Your projects make your skills tangible</span><Link href="/jobs" className="text-zinc-400 hover:text-white">Return to job feed</Link></div>
+    <div className="flex items-center justify-between border-t border-white/[0.06] pt-5 text-[11px] text-zinc-600"><span className="inline-flex items-center gap-1.5"><BookOpen size={13} /> Your projects make your skills tangible</span><Link href="/" className="text-zinc-400 hover:text-white">Return to job feed</Link></div>
   </div>
 }
