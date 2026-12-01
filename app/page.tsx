@@ -1,5 +1,8 @@
-import { redirect } from 'next/navigation'
+import { AppShell } from '@/components/vettedstack/app-shell'
+import { OnboardingView } from '@/components/vettedstack/onboarding-view'
+import { getOnboardingProfile } from '@/lib/onboarding-profile'
 
-export default function Page() {
-  redirect('/jobs')
+export default async function HomePage() {
+  const initialProfile = await getOnboardingProfile()
+  return <AppShell active="/"><OnboardingView initialProfile={initialProfile} /></AppShell>
 }

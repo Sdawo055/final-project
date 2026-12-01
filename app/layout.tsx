@@ -4,7 +4,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'VettedStack — Find work that fits',
-  description: 'Evidence-backed job matching, proof-of-work sprints, and tailored application packets.',
+  description: 'A thoughtful, evidence-first way to find roles that fit your skills, values, and work style.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -17,19 +17,12 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'dark',
-  themeColor: '#09090b',
+  colorScheme: 'light',
+  themeColor: '#FAF7F2',
   width: 'device-width',
   initialScale: 1,
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en">
-      <body className="antialiased">
-        {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
-      </body>
-    </html>
-  )
+  return <html lang="en"><body className="antialiased">{children}{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
 }

@@ -4,4 +4,6 @@ export type OnboardingAnswers = {
   roles: string[]
   loves: string[]
   dislikes: string[]
+  workStyle?: string
+  companySize?: string
 }

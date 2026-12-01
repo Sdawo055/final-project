@@ -29,12 +29,17 @@ function parseAnswers(value: unknown): OnboardingAnswers | null {
     return null
   }
 
+  const workStyleOptions = ['Remote', 'Hybrid', 'On-site']
+  const companySizeOptions = ['Startup', 'Mid-size', 'Enterprise']
+
   return {
     resumeFilename,
     githubUsername,
     roles: readOptions(input.roles, roleOptions),
     loves: readOptions(input.loves, techOptions),
     dislikes: readOptions(input.dislikes, dislikeOptions),
+    workStyle: typeof input.workStyle === 'string' && workStyleOptions.includes(input.workStyle) ? input.workStyle : 'Remote',
+    companySize: typeof input.companySize === 'string' && companySizeOptions.includes(input.companySize) ? input.companySize : 'Mid-size',
   }
 }
 
