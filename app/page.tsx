@@ -1,6 +1,5 @@
-import { AppShell } from '@/components/vettedstack/app-shell'
-import { JobsView } from '@/components/vettedstack/jobs-view'
+import { redirect } from 'next/navigation'
 
 export default function Page() {
-  return <AppShell active="/"><JobsView /></AppShell>
+  redirect('/jobs')
 }

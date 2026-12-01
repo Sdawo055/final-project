@@ -32,3 +32,4 @@ export const jobs: Job[] = [
 
 export const roleOptions = ['Frontend', 'Backend', 'Full-Stack', 'AI / Data']
 export const techOptions = ['React', 'TypeScript', 'Next.js', 'Node.js', 'Python', 'PostgreSQL', 'Figma', 'AI / LLMs', 'Open source', 'Design systems']
+export const dislikeOptions = ['Legacy systems', 'On-call rotations', 'Java', 'PHP', 'Ad tech', 'High-travel roles', 'Strict office hours']
