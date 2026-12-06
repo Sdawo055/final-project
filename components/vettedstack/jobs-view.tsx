@@ -7,19 +7,46 @@ import { Button } from '@/components/ui/button'
 import { JobDevelopmentSection } from '@/components/vettedstack/job-development-section'
 import type { JobDevelopmentPlan } from '@/lib/job-development'
 import { jobs } from '@/lib/vettedstack-data'
+import { JobLocationSettings } from '@/components/vettedstack/job-location-settings'
+import { matchesJobLocation, type JobSearchLocation, type WorkflowJob } from '@/lib/job-location'
 
 type JobPlanWithProgress = JobDevelopmentPlan & { completedStepIds: string[] }
+
+function WorkflowJobCard({ job }: { job: WorkflowJob }) {
+  return (
+    <article className="workflow-job-card">
+      <div className="workflow-job-heading">
+        <h3>{job.role}</h3>
+        <p>{job.company}</p>
+      </div>
+      <div className="workflow-job-meta">
+        <span className="inline-flex items-center gap-1"><MapPin size={12} />{job.location}</span>
+        {job.salary && <><span aria-hidden="true">·</span><span>{job.salary}</span></>}
+      </div>
+      {job.description && <p className="text-xs leading-5 text-zinc-600">{job.description}</p>}
+      {job.url && <a className="workflow-job-link" href={job.url} target="_blank" rel="noreferrer">View opportunity <ArrowUpRight size={13} /></a>}
+    </article>
+  )
+}
 
 function FitMeter({ value, label, tone }: { value: number; label: string; tone: 'indigo' | 'green' }) {
   return <div className="fit-meter"><div className="flex items-center justify-between gap-3"><span>{label}</span><span className="font-semibold text-[#2C221E]">{value}%</span></div><div className={`fit-track ${tone}`}><span style={{ width: `${value}%` }} /></div></div>
 }
 
 
-export function JobsView({ plans }: { plans: Record<string, JobPlanWithProgress> }) {
+export function JobsView({ plans, initialLocation }: { plans: Record<string, JobPlanWithProgress>; initialLocation: JobSearchLocation | null }) {
   const [search, setSearch] = useState('')
   const [saved, setSaved] = useState<string[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
+  const [location, setLocation] = useState<JobSearchLocation>(() => initialLocation ?? { scope: 'current', query: '' })
+  const [workflowJobs, setWorkflowJobs] = useState<WorkflowJob[]>([])
+
+  function updateLocation(next: JobSearchLocation) {
+    setLocation(next)
+    setWorkflowJobs([])
+    setSearchMessage('')
+  }
 
   async function handleFindJobs() {
     setIsSearching(true)
@@ -28,6 +55,8 @@ export function JobsView({ plans }: { plans: Record<string, JobPlanWithProgress>
     try {
       const response = await fetch('/api/trigger-jobs', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ location }),
       })
 
       const data = await response.json()
@@ -36,7 +65,12 @@ export function JobsView({ plans }: { plans: Record<string, JobPlanWithProgress>
         throw new Error(data.error || 'Could not start job search')
       }
 
-      setSearchMessage('Job search started successfully!')
+      const results = Array.isArray(data.jobs) ? data.jobs as WorkflowJob[] : []
+      setWorkflowJobs(results)
+      setSearchMessage(results.length
+        ? `${results.length} jobs returned for ${data.locationLabel ?? 'your selected area'}.`
+        : `Search request sent to n8n for ${data.locationLabel ?? 'your selected area'}.`)
+      document.getElementById('workflow-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     } catch (error) {
       setSearchMessage(
         error instanceof Error ? error.message : 'Something went wrong'
@@ -47,7 +81,11 @@ export function JobsView({ plans }: { plans: Record<string, JobPlanWithProgress>
   }
 
   const [sort, setSort] = useState<'Best match' | 'Most recent'>('Best match')
-  const visibleJobs = useMemo(() => jobs.filter((job) => `${job.company} ${job.role} ${job.location} ${job.matched.join(' ')} ${job.description} ${job.requiredQualifications.map((item) => item.name).join(' ')} ${job.preferredQualifications.map((item) => item.name).join(' ')}`.toLowerCase().includes(search.toLowerCase())), [search])
+  const visibleJobs = useMemo(() => jobs.filter((job) => {
+    const inLocation = !location.query && location.scope !== 'remote' || matchesJobLocation(job.location, location)
+    const matchesSearch = `${job.company} ${job.role} ${job.location} ${job.matched.join(' ')} ${job.description} ${job.requiredQualifications.map((item) => item.name).join(' ')} ${job.preferredQualifications.map((item) => item.name).join(' ')}`.toLowerCase().includes(search.toLowerCase())
+    return inLocation && matchesSearch
+  }), [location, search])
   const displayedJobs = useMemo(() => [...visibleJobs].sort((a, b) => {
     if (sort === 'Best match') return b.qualification - a.qualification
     const ageInHours = (posted: string) => {
@@ -88,11 +126,8 @@ export function JobsView({ plans }: { plans: Record<string, JobPlanWithProgress>
 </div>
 
       </section>
-{searchMessage && (
-  <p className="text-sm text-emerald-400">
-    {searchMessage}
-  </p>
-)}
+      <JobLocationSettings value={location} onChange={updateLocation} />
+      {searchMessage && <p className="text-sm text-emerald-400" role="status">{searchMessage}</p>}
       <section className="hidden" aria-label="Career profile summary">
         <div className="stat-card"><div className="flex items-center justify-between"><span className="stat-label">Roles in your lane</span><BriefcaseBusiness size={16} className="text-indigo-300" /></div><div className="stat-value">24<span className="stat-sub"> this week</span></div><div className="stat-foot"><span className="text-emerald-400">↑ 18%</span> more than last week</div></div>
         <div className="stat-card"><div className="flex items-center justify-between"><span className="stat-label">Strong matches</span><Sparkles size={16} className="text-amber-300" /></div><div className="stat-value">8<span className="stat-sub"> roles over 75%</span></div><div className="stat-foot">Your sweet spot is <span className="text-zinc-300">product engineering</span></div></div>
@@ -106,6 +141,15 @@ export function JobsView({ plans }: { plans: Record<string, JobPlanWithProgress>
         </div>
       </section>
 
+      {workflowJobs.length > 0 && (
+        <section id="workflow-results" className="workflow-results" aria-labelledby="workflow-results-heading">
+          <div>
+            <div className="eyebrow">LIVE FROM YOUR JOB SEARCH</div>
+            <h2 id="workflow-results-heading" className="mt-2 text-xl font-semibold tracking-[-0.04em]">{location.scope === 'remote' ? 'Remote opportunities' : `Opportunities near ${location.query || 'your selected area'}`}</h2>
+          </div>
+          {workflowJobs.map((job) => <WorkflowJobCard key={job.id} job={job} />)}
+        </section>
+      )}
       <section>
         <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div><div className="eyebrow">CURATED FOR YOU</div><h2 className="mt-2 text-xl font-semibold tracking-[-0.04em]">Your job matches <span className="ml-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 align-middle text-[11px] font-medium text-zinc-400">{visibleJobs.length}</span></h2></div>

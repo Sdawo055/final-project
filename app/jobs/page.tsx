@@ -16,5 +16,5 @@ export default async function JobsPage() {
     }]
   }))
 
-  return <AppShell active="/jobs"><JobsView plans={plans} /></AppShell>
+  return <AppShell active="/jobs"><JobsView plans={plans} initialLocation={profile?.jobSearchLocation ?? null} /></AppShell>
 }
