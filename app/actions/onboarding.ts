@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { getDb } from '@/lib/db'
 import { onboardingProfiles } from '@/lib/db/schema'
@@ -7,6 +8,7 @@ import type { OnboardingAnswers } from '@/lib/onboarding-types'
 import { getOnboardingSessionId } from '@/lib/onboarding-session'
 import { buildJobDevelopmentPlan } from '@/lib/job-development'
 import { dislikeOptions, jobs, roleOptions, techOptions } from '@/lib/vettedstack-data'
+import { parseJobSearchLocation } from '@/lib/job-location'
 
 function readOptions(value: unknown, options: string[]) {
   if (!Array.isArray(value)) {
@@ -64,6 +66,28 @@ async function upsertAnswers(userId: string, answers: OnboardingAnswers) {
     })
 }
 
+export async function saveJobSearchLocation(input: unknown) {
+  const location = parseJobSearchLocation(input)
+  if (!location) {
+    throw new Error('Enter a city, region, country, or postal code before saving this search area.')
+  }
+
+  const userId = await getOnboardingSessionId(true)
+  if (!userId) throw new Error('Could not create a profile session.')
+
+  const db = getDb()
+  const [stored] = await db
+    .select({ answers: onboardingProfiles.answers })
+    .from(onboardingProfiles)
+    .where(eq(onboardingProfiles.userId, userId))
+    .limit(1)
+
+  const answers = { ...(stored?.answers ?? emptyAnswers()), jobSearchLocation: location }
+  await upsertAnswers(userId, answers)
+  revalidatePath('/jobs')
+  return location
+}
+
 export async function saveOnboardingProfile(input: unknown) {
   const answers = parseAnswers(input)
   if (!answers) {
@@ -90,6 +114,7 @@ export async function saveOnboardingProfile(input: unknown) {
       ? { resumeText: previous?.resumeText, resumeSkills: previous?.resumeSkills ?? [] }
       : {}),
     completedImprovementSteps: profileChanged ? [] : previous?.completedImprovementSteps ?? [],
+    jobSearchLocation: previous?.jobSearchLocation,
   }
 
   await upsertAnswers(userId, updatedAnswers)
