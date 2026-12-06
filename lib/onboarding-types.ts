@@ -1,5 +1,3 @@
-import type { JobSearchLocation } from '@/lib/job-location'
-
 export type OnboardingAnswers = {
   resumeFilename: string
   githubUsername: string
@@ -11,5 +9,4 @@ export type OnboardingAnswers = {
   resumeText?: string
   resumeSkills?: string[]
   completedImprovementSteps?: string[]
-  jobSearchLocation?: JobSearchLocation
 }
