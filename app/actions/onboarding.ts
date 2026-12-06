@@ -1,10 +1,12 @@
 'use server'
 
+import { eq } from 'drizzle-orm'
 import { getDb } from '@/lib/db'
 import { onboardingProfiles } from '@/lib/db/schema'
 import type { OnboardingAnswers } from '@/lib/onboarding-types'
 import { getOnboardingSessionId } from '@/lib/onboarding-session'
-import { dislikeOptions, roleOptions, techOptions } from '@/lib/vettedstack-data'
+import { buildJobDevelopmentPlan } from '@/lib/job-development'
+import { dislikeOptions, jobs, roleOptions, techOptions } from '@/lib/vettedstack-data'
 
 function readOptions(value: unknown, options: string[]) {
   if (!Array.isArray(value)) {
@@ -43,19 +45,15 @@ function parseAnswers(value: unknown): OnboardingAnswers | null {
   }
 }
 
-export async function saveOnboardingProfile(input: unknown) {
-  const answers = parseAnswers(input)
+function emptyAnswers(): OnboardingAnswers {
+  return { resumeFilename: '', githubUsername: '', roles: [], loves: [], dislikes: [], workStyle: 'Remote', companySize: 'Mid-size' }
+}
 
-  if (!answers) {
-    throw new Error('The onboarding answers were invalid. Please review them and try again.')
-  }
+function sameSelection(left: string[] = [], right: string[] = []) {
+  return left.length === right.length && left.every((value, index) => value === right[index])
+}
 
-  const userId = await getOnboardingSessionId(true)
-
-  if (!userId) {
-    throw new Error('Could not create a profile session.')
-  }
-
+async function upsertAnswers(userId: string, answers: OnboardingAnswers) {
   const db = getDb()
   await db
     .insert(onboardingProfiles)
@@ -64,4 +62,66 @@ export async function saveOnboardingProfile(input: unknown) {
       target: onboardingProfiles.userId,
       set: { answers, updatedAt: new Date() },
     })
+}
+
+export async function saveOnboardingProfile(input: unknown) {
+  const answers = parseAnswers(input)
+  if (!answers) {
+    throw new Error('The onboarding answers were invalid. Please review them and try again.')
+  }
+
+  const userId = await getOnboardingSessionId(true)
+  if (!userId) throw new Error('Could not create a profile session.')
+
+  const db = getDb()
+  const [stored] = await db
+    .select({ answers: onboardingProfiles.answers })
+    .from(onboardingProfiles)
+    .where(eq(onboardingProfiles.userId, userId))
+    .limit(1)
+  const previous = stored?.answers
+  const resumeUnchanged = answers.resumeFilename === (previous?.resumeFilename ?? '')
+  const profileChanged = !resumeUnchanged
+    || !sameSelection(answers.roles, previous?.roles)
+    || !sameSelection(answers.loves, previous?.loves)
+  const updatedAnswers: OnboardingAnswers = {
+    ...answers,
+    ...(answers.resumeFilename && resumeUnchanged
+      ? { resumeText: previous?.resumeText, resumeSkills: previous?.resumeSkills ?? [] }
+      : {}),
+    completedImprovementSteps: profileChanged ? [] : previous?.completedImprovementSteps ?? [],
+  }
+
+  await upsertAnswers(userId, updatedAnswers)
+}
+
+export async function setImprovementStep(jobId: string, stepId: string, completed: boolean) {
+  if (typeof jobId !== 'string' || typeof stepId !== 'string' || typeof completed !== 'boolean') {
+    throw new Error('That progress update was invalid.')
+  }
+
+  const job = jobs.find((item) => item.id === jobId)
+  if (!job || stepId.length > 180) throw new Error('That development step could not be found.')
+
+  const userId = await getOnboardingSessionId(true)
+  if (!userId) throw new Error('Could not create a profile session.')
+
+  const db = getDb()
+  const [stored] = await db
+    .select({ answers: onboardingProfiles.answers })
+    .from(onboardingProfiles)
+    .where(eq(onboardingProfiles.userId, userId))
+    .limit(1)
+  const previous = stored?.answers ?? emptyAnswers()
+  const plan = buildJobDevelopmentPlan(job, previous)
+  const knownSteps = [...plan.required, ...plan.optional]
+  if (!knownSteps.some((step) => step.id === stepId)) {
+    throw new Error('That development step is no longer part of your profile plan. Refresh and try again.')
+  }
+
+  const completedSteps = new Set(previous.completedImprovementSteps ?? [])
+  if (completed) completedSteps.add(stepId)
+  else completedSteps.delete(stepId)
+
+  await upsertAnswers(userId, { ...previous, completedImprovementSteps: [...completedSteps] })
 }

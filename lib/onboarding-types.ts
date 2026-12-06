@@ -6,4 +6,7 @@ export type OnboardingAnswers = {
   dislikes: string[]
   workStyle?: string
   companySize?: string
+  resumeText?: string
+  resumeSkills?: string[]
+  completedImprovementSteps?: string[]
 }

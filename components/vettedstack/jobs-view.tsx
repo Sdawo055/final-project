@@ -2,16 +2,20 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { ArrowDownUp, ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, Check, ChevronDown, CircleHelp, Clock3, MapPin, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, Check, ChevronDown, CircleHelp, Clock3, MapPin, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { JobDevelopmentSection } from '@/components/vettedstack/job-development-section'
+import type { JobDevelopmentPlan } from '@/lib/job-development'
 import { jobs } from '@/lib/vettedstack-data'
+
+type JobPlanWithProgress = JobDevelopmentPlan & { completedStepIds: string[] }
 
 function FitMeter({ value, label, tone }: { value: number; label: string; tone: 'indigo' | 'green' }) {
   return <div className="fit-meter"><div className="flex items-center justify-between gap-3"><span>{label}</span><span className="font-semibold text-[#2C221E]">{value}%</span></div><div className={`fit-track ${tone}`}><span style={{ width: `${value}%` }} /></div></div>
 }
 
 
-export function JobsView() {
+export function JobsView({ plans }: { plans: Record<string, JobPlanWithProgress> }) {
   const [search, setSearch] = useState('')
   const [saved, setSaved] = useState<string[]>([])
   const [isSearching, setIsSearching] = useState(false)
@@ -43,7 +47,7 @@ export function JobsView() {
   }
 
   const [sort, setSort] = useState<'Best match' | 'Most recent'>('Best match')
-  const visibleJobs = useMemo(() => jobs.filter((job) => `${job.company} ${job.role} ${job.location} ${job.matched.join(' ')}`.toLowerCase().includes(search.toLowerCase())), [search])
+  const visibleJobs = useMemo(() => jobs.filter((job) => `${job.company} ${job.role} ${job.location} ${job.matched.join(' ')} ${job.description} ${job.requiredQualifications.map((item) => item.name).join(' ')} ${job.preferredQualifications.map((item) => item.name).join(' ')}`.toLowerCase().includes(search.toLowerCase())), [search])
   const displayedJobs = useMemo(() => [...visibleJobs].sort((a, b) => {
     if (sort === 'Best match') return b.qualification - a.qualification
     const ageInHours = (posted: string) => {
@@ -113,6 +117,7 @@ export function JobsView() {
         <div className="job-grid">
           {displayedJobs.map((job) => {
             const isSaved = saved.includes(job.id)
+            const plan = plans[job.id]
             return <article key={job.id} className="job-card">
               <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-start">
                 <div className="flex min-w-0 flex-1 gap-4">
@@ -121,15 +126,17 @@ export function JobsView() {
                     <div className="flex flex-wrap items-center gap-2"><h3 className="text-[15px] font-semibold tracking-[-0.025em] text-zinc-100">{job.role}</h3>{job.featured && <span className="featured-pill"><Sparkles size={11} /> TOP FIT</span>}</div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400"><span className="font-medium text-zinc-300">{job.company}</span><span className="text-zinc-700">·</span><span className="inline-flex items-center gap-1"><MapPin size={12} />{job.location}</span><span className="text-zinc-700">·</span><span className="font-medium text-zinc-300">{job.salary}</span></div>
                     <p className="mt-3 max-w-3xl text-xs leading-5 text-zinc-400">{job.summary}</p>
-                    <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Matched skills">{job.matched.slice(0, 3).map((skill) => <span className="skill-pill skill-matched" key={skill}><Check size={11} />{skill}</span>)}{job.missing.slice(0, 2).map((skill) => <span className="skill-pill skill-missing" key={skill}><X size={11} />{skill}</span>)}</div>
+                    <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Resume evidence and criteria not mentioned">{plan.evidencedSkills.slice(0, 3).map((skill) => <span className="skill-pill skill-matched" key={`evidence-${skill}`}><Check size={11} />{skill}</span>)}{plan.unmentionedSkills.slice(0, 2).map((skill) => <span className="skill-pill skill-missing" key={`unmentioned-${skill}`}>Not in resume: {skill}</span>)}{!plan.resumeProvided && <span className="skill-pill skill-neutral">Upload a resume for personalized evidence</span>}</div>
                   </div>
                 </div>
                 <div className="flex flex-col justify-between gap-4 border-t border-white/[0.06] pt-4 2xl:min-w-[360px] 2xl:border-l 2xl:border-t-0 2xl:pl-6 2xl:pt-0">
                   <div className="flex items-center justify-between gap-4"><FitMeter value={job.qualification} label="Skill qualification" tone="indigo" /><FitMeter value={job.vibe} label="Preference fit" tone="green" /></div>
                   <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500"><Clock3 size={12} /> Posted {job.posted}</span><div className="flex items-center gap-2"><button className={`icon-button ${isSaved ? 'text-indigo-300' : ''}`} aria-label={isSaved ? 'Remove saved job' : 'Save job'} onClick={() => setSaved((current) => isSaved ? current.filter((id) => id !== job.id) : [...current, job.id])}><Bookmark size={15} fill={isSaved ? 'currentColor' : 'none'} /></button>{job.qualification >= 75 ? <Link href={`/apply?jobId=${encodeURIComponent(job.id)}`} className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-400">Prepare application <ArrowRight size={14} /></Link> : <Link href={`/sprint?jobId=${encodeURIComponent(job.id)}`} className="inline-flex items-center gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.08] px-3.5 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/[0.13]">Bridge skill gap to unlock <ArrowRight size={14} /></Link>}</div></div>
-                </div>
-              </div>
-            </article>
+                    </div>
+                  </div>
+                <JobDevelopmentSection job={job} plan={plan} />
+              </article>
+
           })}
           {visibleJobs.length === 0 && <div className="empty-state"><Search size={18} /><p>No roles match “{search}”. Try a different search.</p></div>}
         </div>
