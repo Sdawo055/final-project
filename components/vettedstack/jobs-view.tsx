@@ -10,9 +10,38 @@ function FitMeter({ value, label, tone }: { value: number; label: string; tone: 
   return <div className="fit-meter"><div className="flex items-center justify-between gap-3"><span>{label}</span><span className="font-semibold text-[#2C221E]">{value}%</span></div><div className={`fit-track ${tone}`}><span style={{ width: `${value}%` }} /></div></div>
 }
 
+
 export function JobsView() {
   const [search, setSearch] = useState('')
   const [saved, setSaved] = useState<string[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchMessage, setSearchMessage] = useState('')
+
+  async function handleFindJobs() {
+    setIsSearching(true)
+    setSearchMessage('')
+
+    try {
+      const response = await fetch('/api/trigger-jobs', {
+        method: 'POST',
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not start job search')
+      }
+
+      setSearchMessage('Job search started successfully!')
+    } catch (error) {
+      setSearchMessage(
+        error instanceof Error ? error.message : 'Something went wrong'
+      )
+    } finally {
+      setIsSearching(false)
+    }
+  }
+
   const [sort, setSort] = useState<'Best match' | 'Most recent'>('Best match')
   const visibleJobs = useMemo(() => jobs.filter((job) => `${job.company} ${job.role} ${job.location} ${job.matched.join(' ')}`.toLowerCase().includes(search.toLowerCase())), [search])
   const displayedJobs = useMemo(() => [...visibleJobs].sort((a, b) => {
@@ -33,9 +62,33 @@ export function JobsView() {
           <h1 className="mt-3 font-serif text-3xl font-normal tracking-[-0.055em] text-zinc-900 sm:text-[40px]">A shortlist with <em className="text-emerald-800">intention.</em></h1>
           <p className="mt-2.5 text-sm leading-6 text-zinc-400">A better shortlist starts with a better fit. Here are <span className="font-medium text-zinc-200">{visibleJobs.length} roles</span> matched to your skills and what you care about.</p>
         </div>
-        <Link href="/onboarding" className="inline-flex w-fit items-center gap-2 rounded-lg border border-white/10 bg-white/[0.025] px-3.5 py-2.5 text-xs text-zinc-300 transition hover:border-indigo-400/40 hover:text-white"><SlidersHorizontal size={14} /> Edit career calibration <ArrowUpRight size={13} className="text-zinc-500" /></Link>
-      </section>
+    
+<div className="flex flex-wrap items-center gap-3">
+  <button
+    onClick={handleFindJobs}
+    disabled={isSearching}
+    className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-50"
+  >
+    <Sparkles size={14} />
+    {isSearching ? 'Searching...' : 'Find New Jobs'}
+  </button>
 
+  <Link
+    href="/onboarding"
+    className="inline-flex w-fit items-center gap-2 rounded-lg border border-white/10 bg-white/[0.025] px-3.5 py-2.5 text-xs text-zinc-300 transition hover:border-indigo-400/40 hover:text-white"
+  >
+    <SlidersHorizontal size={14} />
+    Edit career calibration
+    <ArrowUpRight size={13} className="text-zinc-500" />
+  </Link>
+</div>
+
+      </section>
+{searchMessage && (
+  <p className="text-sm text-emerald-400">
+    {searchMessage}
+  </p>
+)}
       <section className="hidden" aria-label="Career profile summary">
         <div className="stat-card"><div className="flex items-center justify-between"><span className="stat-label">Roles in your lane</span><BriefcaseBusiness size={16} className="text-indigo-300" /></div><div className="stat-value">24<span className="stat-sub"> this week</span></div><div className="stat-foot"><span className="text-emerald-400">↑ 18%</span> more than last week</div></div>
         <div className="stat-card"><div className="flex items-center justify-between"><span className="stat-label">Strong matches</span><Sparkles size={16} className="text-amber-300" /></div><div className="stat-value">8<span className="stat-sub"> roles over 75%</span></div><div className="stat-foot">Your sweet spot is <span className="text-zinc-300">product engineering</span></div></div>
