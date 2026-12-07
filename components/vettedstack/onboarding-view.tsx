@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import { ArrowRight, BadgeCheck, Check, Code2, FileUp, Heart, Laptop, MapPin, Sparkles, Target, Users } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Check, Code2, FileUp, Heart, Laptop, LoaderCircle, MapPin, Sparkles, Target, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { saveOnboardingProfile } from '@/app/actions/onboarding'
 import { dislikeOptions, roleOptions, techOptions } from '@/lib/vettedstack-data'
@@ -25,10 +25,43 @@ export function OnboardingView({ initialProfile }: { initialProfile: OnboardingA
   const [workStyle, setWorkStyle] = useState(initialProfile?.workStyle ?? 'Remote')
   const [companySize, setCompanySize] = useState(initialProfile?.companySize ?? 'Mid-size')
   const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
+  const [uploadMessage, setUploadMessage] = useState('')
   const [error, setError] = useState('')
 
   function toggle(value: string, current: string[], update: (values: string[]) => void) {
     update(current.includes(value) ? current.filter((item) => item !== value) : [...current, value])
+  }
+
+  async function handleResumeSelection(file: File | undefined) {
+    if (!file) return
+    setUploadError('')
+    setUploadMessage('')
+
+    if (file.size > 4 * 1024 * 1024) {
+      setUploadError('Resume files must be 4 MB or smaller.')
+      if (uploadRef.current) uploadRef.current.value = ''
+      return
+    }
+
+    setUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('resume', file)
+      const response = await fetch('/api/resume', { method: 'POST', body: formData })
+      const result = await response.json() as { filename?: string; charactersRead?: number; recognizedSkills?: string[]; error?: string }
+      if (!response.ok) throw new Error(result.error || 'We could not read this resume. Please try another file.')
+
+      setFileName(result.filename ?? file.name)
+      const skillCount = result.recognizedSkills?.length ?? 0
+      setUploadMessage(`Resume read: ${result.charactersRead?.toLocaleString() ?? 0} characters${skillCount ? `, with ${skillCount} role-related skills detected` : ''}.`)
+    } catch (caught) {
+      setUploadError(caught instanceof Error ? caught.message : 'We could not read this resume. Please try another file.')
+    } finally {
+      setUploading(false)
+      if (uploadRef.current) uploadRef.current.value = ''
+    }
   }
 
   async function finish() {
@@ -72,7 +105,7 @@ export function OnboardingView({ initialProfile }: { initialProfile: OnboardingA
         <nav className="wizard-steps" aria-label="Calibration progress">{steps.map((label, index) => <div key={label} className={`wizard-step ${index === step ? 'is-current' : ''} ${index < step ? 'is-complete' : ''}`}><span>{index < step ? <Check size={12} /> : `0${index + 1}`}</span><span className="wizard-step-label">{label}</span></div>)}</nav>
         <div className="wizard-heading"><div className="eyebrow">STEP {step + 1} OF 4</div><h2 id="calibration-heading">{['Start with the basics', 'What kind of work do you love?', 'Anything you’d rather avoid?', 'Your ideal work setup'][step]}</h2><p>{['A resume and a GitHub profile help us understand your experience. Both are optional.', 'Choose roles and technologies that feel like a good next step.', 'We’ll keep roles with these dealbreakers out of your way.', 'Choose the setting and team size where you do your best work.'][step]}</p></div>
 
-        {step === 0 && <div className="wizard-fields"><div><label className="field-label">Resume <span>OPTIONAL</span></label><button type="button" onClick={() => uploadRef.current?.click()} className="upload-zone"><span className="upload-icon"><FileUp size={19} /></span><span className="upload-title">{fileName || 'Drop your resume here'}</span><span className="upload-caption">PDF, up to 10 MB</span><span className="upload-browse">Choose a file</span></button><input ref={uploadRef} type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(event) => setFileName(event.target.files?.[0]?.name ?? '')} /></div><div><label className="field-label" htmlFor="github-username">GitHub username <span>OPTIONAL</span></label><div className="input-shell"><Code2 size={15} /><span>github.com/</span><input id="github-username" value={username} onChange={(event) => setUsername(event.target.value.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 39))} placeholder="your-username" autoComplete="off" /></div><p className="field-hint"><BadgeCheck size={13} /> Public repositories only. We never run your code.</p></div></div>}
+        {step === 0 && <div className="wizard-fields"><div><label className="field-label">Resume <span>OPTIONAL</span></label><button type="button" onClick={() => uploadRef.current?.click()} disabled={uploading || busy} className="upload-zone" aria-label="Choose a resume file"><span className="upload-icon">{uploading ? <LoaderCircle size={19} className="animate-spin" /> : <FileUp size={19} />}</span><span className="upload-title">{uploading ? 'Reading your resume…' : fileName || 'Upload your resume'}</span><span className="upload-caption">PDF, DOC, DOCX, TXT, RTF, or ODT · Max 4 MB</span><span className="upload-browse">{uploading ? 'Please wait' : 'Choose a file'}</span></button><input ref={uploadRef} type="file" accept="application/pdf,.pdf,application/msword,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,text/plain,.txt,application/rtf,.rtf,application/vnd.oasis.opendocument.text,.odt" className="sr-only" aria-label="Resume file" onChange={(event) => void handleResumeSelection(event.target.files?.[0])} />{uploadError && <p role="alert" className="upload-error">{uploadError}</p>}{uploadMessage && <p role="status" className="upload-success">{uploadMessage}</p>}</div><div><label className="field-label" htmlFor="github-username">GitHub username <span>OPTIONAL</span></label><div className="input-shell"><Code2 size={15} /><span>github.com/</span><input id="github-username" value={username} onChange={(event) => setUsername(event.target.value.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 39))} placeholder="your-username" autoComplete="off" /></div><p className="field-hint"><BadgeCheck size={13} /> Public repositories only. We never run your code.</p></div></div>}
 
         {step === 1 && <div className="wizard-fields"><fieldset><legend className="field-label">Roles you’re interested in <span>CHOOSE ANY</span></legend><div className="choice-grid">{roleOptions.map((role) => <button type="button" key={role} onClick={() => toggle(role, roles, setRoles)} aria-pressed={roles.includes(role)} className={`choice-chip ${roles.includes(role) ? 'choice-chip-active' : ''}`}>{roles.includes(role) && <Check size={13} />}{role}</button>)}</div></fieldset><fieldset><legend className="field-label">Technologies you enjoy <span>CHOOSE ANY</span></legend><div className="choice-grid">{techOptions.map((tech) => <button type="button" key={tech} onClick={() => toggle(tech, loves, setLoves)} aria-pressed={loves.includes(tech)} className={`choice-chip ${loves.includes(tech) ? 'choice-chip-active' : ''}`}>{loves.includes(tech) && <Check size={13} />}{tech}</button>)}</div></fieldset></div>}
 
@@ -81,7 +114,7 @@ export function OnboardingView({ initialProfile }: { initialProfile: OnboardingA
         {step === 3 && <div className="wizard-fields"><fieldset><legend className="field-label">Work arrangement</legend><div className="selection-grid">{workStyles.map((item) => toggleCard(item, workStyle, setWorkStyle, item === 'Remote' ? Laptop : item === 'Hybrid' ? MapPin : Target))}</div></fieldset><fieldset><legend className="field-label">Company size</legend><div className="selection-grid">{companySizes.map((item) => toggleCard(item, companySize, setCompanySize, Users))}</div></fieldset></div>}
 
         {error && <p role="alert" className="form-error">{error}</p>}
-        <div className="wizard-footer"><button type="button" className="back-link" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0 || busy}>Back</button><div className="wizard-actions"><button type="button" className="skip-link" onClick={skip} disabled={busy}>Skip this step <span aria-hidden="true">→</span></button>{step < 3 ? <Button type="button" onClick={() => setStep((current) => Math.min(3, current + 1))} className="action-button">Continue <ArrowRight data-icon="inline-end" /></Button> : <Button type="button" onClick={() => void finish()} disabled={busy} className="action-button">{busy ? 'Saving…' : 'Find my job matches'} {!busy && <ArrowRight data-icon="inline-end" />}</Button>}</div></div>
+        <div className="wizard-footer"><button type="button" className="back-link" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0 || busy || uploading}>Back</button><div className="wizard-actions"><button type="button" className="skip-link" onClick={skip} disabled={busy || uploading}>Skip this step <span aria-hidden="true">→</span></button>{step < 3 ? <Button type="button" onClick={() => setStep((current) => Math.min(3, current + 1))} disabled={uploading} className="action-button">Continue <ArrowRight data-icon="inline-end" /></Button> : <Button type="button" onClick={() => void finish()} disabled={busy || uploading} className="action-button">{busy ? 'Saving…' : 'Find my job matches'} {!busy && <ArrowRight data-icon="inline-end" />}</Button>}</div></div>
         <p className="privacy-note"><BadgeCheck size={13} /> Your profile stays private and editable.</p>
       </section>
       <Link href="/jobs" className="calibration-footlink">Already calibrated? <span>Explore job matches <ArrowRight size={13} /></span></Link>
