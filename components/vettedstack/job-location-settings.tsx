@@ -103,7 +103,7 @@ export function JobLocationSettings({ value, onChange }: Props) {
         <div>
           <p className="eyebrow">YOUR SEARCH AREA</p>
           <h2 id="job-location-heading">Find work near you</h2>
-          <p>Choose your region and how far you&apos;re willing to search. Remote roles stay in local searches.</p>
+          <p>Choose your region and search range. Local searches show only jobs in your selected area; choose Remote jobs to see remote-only roles.</p>
         </div>
       </div>
       <div className="job-location-fields">

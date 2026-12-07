@@ -66,10 +66,13 @@ export function JobsView({ plans, initialLocation }: { plans: Record<string, Job
       }
 
       const results = Array.isArray(data.jobs) ? data.jobs as WorkflowJob[] : []
+      const jobsReceived = typeof data.jobsReceived === 'number' ? data.jobsReceived : results.length
       setWorkflowJobs(results)
       setSearchMessage(results.length
-        ? `${results.length} jobs returned for ${data.locationLabel ?? 'your selected area'}.`
-        : `Search request sent to n8n for ${data.locationLabel ?? 'your selected area'}.`)
+        ? `${results.length} matching jobs returned for ${data.locationLabel ?? 'your selected area'}.`
+        : jobsReceived > 0
+          ? `None of the ${jobsReceived} returned jobs matched ${data.locationLabel ?? 'your selected area'}. Try widening the search range.`
+          : `No matching jobs were returned for ${data.locationLabel ?? 'your selected area'}. Try widening the search range.`)
       document.getElementById('workflow-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     } catch (error) {
       setSearchMessage(
@@ -82,7 +85,7 @@ export function JobsView({ plans, initialLocation }: { plans: Record<string, Job
 
   const [sort, setSort] = useState<'Best match' | 'Most recent'>('Best match')
   const visibleJobs = useMemo(() => jobs.filter((job) => {
-    const inLocation = !location.query && location.scope !== 'remote' || matchesJobLocation(job.location, location)
+    const inLocation = matchesJobLocation(job.location, location)
     const matchesSearch = `${job.company} ${job.role} ${job.location} ${job.matched.join(' ')} ${job.description} ${job.requiredQualifications.map((item) => item.name).join(' ')} ${job.preferredQualifications.map((item) => item.name).join(' ')}`.toLowerCase().includes(search.toLowerCase())
     return inLocation && matchesSearch
   }), [location, search])
@@ -182,7 +185,7 @@ export function JobsView({ plans, initialLocation }: { plans: Record<string, Job
               </article>
 
           })}
-          {visibleJobs.length === 0 && <div className="empty-state"><Search size={18} /><p>No roles match “{search}”. Try a different search.</p></div>}
+          {visibleJobs.length === 0 && <div className="empty-state"><Search size={18} /><p>{location.query ? `No roles match ${location.query}${search ? ` and “${search}”` : ''}. Try a wider area or another search.` : 'Choose a location to see matching jobs.'}</p></div>}
         </div>
         <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-xs text-zinc-500"><span><span className="font-medium text-zinc-300">{visibleJobs.length} of {jobs.length}</span> sample matches shown</span>{search && <button type="button" onClick={() => setSearch('')} className="inline-flex items-center gap-1.5 text-zinc-300 transition hover:text-white">Clear search <ArrowRight size={13} /></button>}</div>
       </section>

@@ -1,6 +1,6 @@
 import { getOnboardingProfile } from '@/lib/onboarding-profile'
 import { getOnboardingSessionId } from '@/lib/onboarding-session'
-import { jobLocationLabel, normalizeWorkflowJobs, parseJobSearchLocation } from '@/lib/job-location'
+import { jobLocationLabel, matchesJobLocation, normalizeWorkflowJobs, parseJobSearchLocation } from '@/lib/job-location'
 
 const radiusByScope = { '25km': 25, '50km': 50, '100km': 100 } as const
 
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       center: location.latitude !== undefined && location.longitude !== undefined
         ? { latitude: location.latitude, longitude: location.longitude }
         : null,
-      includeRemote: location.scope !== 'remote',
+      includeRemote: location.scope === 'remote',
       searchArea: location.scope === 'remote'
         ? 'remote-only'
         : location.scope === 'province'
@@ -49,8 +49,8 @@ export async function POST(request: Request) {
             ? 'entire-country'
             : location.scope === 'current'
               ? 'current-city-or-region'
-              : `within-${radiusByScope[location.scope as keyof typeof radiusByScope]}-km-and-nearby-cities`,
-      instructions: 'Use this selected location and search area to filter job listings. Include remote listings because includeRemote is true. Return the actual location on every job.',
+              : `within-${radiusByScope[location.scope as keyof typeof radiusByScope]}-km`,
+      instructions: 'Return only job listings inside the selected location and search area. Do not include remote listings unless the selected scope is remote. Return the actual location and numeric latitude and longitude for each job whenever available.',
     },
     candidate: {
       roles: profile?.roles ?? [],
@@ -83,11 +83,15 @@ export async function POST(request: Request) {
       }
     }
 
+    const normalizedJobs = normalizeWorkflowJobs(workflowResponse)
+    const matchingJobs = normalizedJobs.filter((job) => matchesJobLocation(job.location, location, job))
+
     return Response.json({
       success: true,
       message: `Job search started for ${payload.location.label}`,
       locationLabel: payload.location.label,
-      jobs: normalizeWorkflowJobs(workflowResponse),
+      jobs: matchingJobs,
+      jobsReceived: normalizedJobs.length,
     })
   } catch {
     return Response.json({ error: 'Could not connect to n8n' }, { status: 502 })

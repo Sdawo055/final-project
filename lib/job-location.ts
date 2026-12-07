@@ -91,7 +91,7 @@ export function matchesJobLocation(
   coordinates?: { latitude?: number; longitude?: number },
 ) {
   if (preference.scope === 'remote') return isRemoteListing(jobLocation)
-  if (isRemoteListing(jobLocation)) return true
+  if (isRemoteListing(jobLocation)) return false
 
   const radiusKm = preference.scope === '25km' ? 25 : preference.scope === '50km' ? 50 : preference.scope === '100km' ? 100 : null
   if (radiusKm !== null && preference.latitude !== undefined && preference.longitude !== undefined
